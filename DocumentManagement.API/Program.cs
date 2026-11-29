@@ -1,3 +1,4 @@
+using Azure.Storage.Blobs;
 using DocumentManagement.Application.Interfaces;
 using DocumentManagement.Infrastructure.Storage;
 using Scalar.AspNetCore;
@@ -8,6 +9,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
+
+var storageConnectionString =
+    builder.Configuration.GetConnectionString("AzureStorage")
+    ?? throw new InvalidOperationException(
+        "ConnectionStrings:AzureStorage is not configured.");
+
+builder.Services.AddSingleton(new BlobServiceClient(storageConnectionString));
 builder.Services.AddScoped<IFileStorageService, AzureBlobStorageService>();
 
 var app = builder.Build();

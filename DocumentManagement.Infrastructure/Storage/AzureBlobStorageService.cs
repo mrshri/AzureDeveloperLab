@@ -1,29 +1,27 @@
 ﻿using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using DocumentManagement.Application.Interfaces;
-using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace DocumentManagement.Infrastructure.Storage
 {
-    public class AzureBlobStorageService : IFileStorageService
+    public sealed class AzureBlobStorageService : IFileStorageService
     {
         private readonly BlobServiceClient _client;
         private const string ContainerName = "documents";
 
-        public AzureBlobStorageService(
-            IConfiguration configuration)
+        public AzureBlobStorageService(BlobServiceClient blobServiceClient)
         {
-            var connectionString =
-                configuration.GetConnectionString("AzureStorage");
+            //var connectionString =
+            //    configuration.GetConnectionString("AzureStorage");
 
-            _client = new BlobServiceClient(connectionString);
+            //_client = new BlobServiceClient(connectionString);
+            _client = blobServiceClient;
         }
 
-        public async Task<string> UploadAsync(
+        public async Task UploadAsync(
             Stream file,
             string fileName,
+            string contentType,
             CancellationToken cancellationToken)
         {
             var container =
@@ -33,13 +31,20 @@ namespace DocumentManagement.Infrastructure.Storage
                 cancellationToken: cancellationToken);
 
             var blob = container.GetBlobClient(fileName);
+            var options = new BlobUploadOptions
+            {
+              HttpHeaders = new BlobHttpHeaders
+              {
+                  ContentType = contentType
+              }
+            };
 
             await blob.UploadAsync(
                 file,
-                overwrite: true,
+                options,
                 cancellationToken);
 
-            return blob.Uri.ToString();
+            //return blob.Uri.ToString();
         }
 
         public async Task<Stream> DownloadAsync(
