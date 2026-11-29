@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DocumentManagement.API/DocumentManagement.API.csproj" />
+  <Project Path="DocumentManagement.Application/DocumentManagement.Application.csproj" />
+  <Project Path="DocumentManagement.Domain/DocumentManagement.Domain.csproj" />
+  <Project Path="DocumentManagement.Infrastructure/DocumentManagement.Infrastructure.csproj" />
+</Solution>
