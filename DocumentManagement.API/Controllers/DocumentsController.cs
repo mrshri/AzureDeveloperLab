@@ -1,14 +1,14 @@
 ﻿using DocumentManagement.Application.Interfaces;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DocumentManagement.API.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/documents")]
     [ApiController]
     public class DocumentsController : ControllerBase
     {
         private readonly IFileStorageService _storageService;
+        private const long MaxFileSize = 10 * 1024 * 1024;
 
         public DocumentsController(
             IFileStorageService storageService)
@@ -17,30 +17,50 @@ namespace DocumentManagement.API.Controllers
         }
 
         [HttpPost("upload")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(MaxFileSize + 64 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxFileSize)]
         public async Task<IActionResult> Upload(
-            IFormFile file,
-            CancellationToken cancellationToken)
+        IFormFile? file,
+        CancellationToken cancellationToken)
         {
-            if (file == null || file.Length == 0)
-                return BadRequest("Please select a file.");
+            if (file is null || file.Length == 0)
+            {
+                return BadRequest("Please select a valid file.");
+            }
 
-            // Generate a unique blob name
-            var fileName =
-                $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
+            if (file.Length > MaxFileSize)
+            {
+                return BadRequest("Maximum file size is 10 MB.");
+            }
+
+            var extension = Path.GetExtension(file.FileName);
+
+            // Never use the client-provided filename as the Blob name.
+            var blobName = $"{Guid.NewGuid():N}{extension}";
+
+            var contentType = string.IsNullOrWhiteSpace(file.ContentType)
+                ? "application/octet-stream"
+                : file.ContentType;
 
             await using var stream = file.OpenReadStream();
 
             await _storageService.UploadAsync(
                 stream,
-                fileName,
+                blobName,
+                contentType,
                 cancellationToken);
 
             return Ok(new
             {
-                Message = "File uploaded successfully",
-                FileName = fileName
+                Message = "File uploaded successfully.",
+                FileName = blobName,
+                OriginalFileName = Path.GetFileName(file.FileName),
+                FileSize = file.Length,
+                ContentType = contentType
             });
         }
+
 
         [HttpGet("{fileName}")]
         public async Task<IActionResult> Download(
