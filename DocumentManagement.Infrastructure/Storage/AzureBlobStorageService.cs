@@ -1,21 +1,21 @@
 ﻿using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using DocumentManagement.Application.Interfaces;
+using DocumentManagement.Infrastructure.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace DocumentManagement.Infrastructure.Storage
 {
     public sealed class AzureBlobStorageService : IFileStorageService
     {
         private readonly BlobServiceClient _client;
-        private const string ContainerName = "documents";
+        private readonly string _containerName;
 
-        public AzureBlobStorageService(BlobServiceClient blobServiceClient)
+        public AzureBlobStorageService(BlobServiceClient blobServiceClient,
+            IOptions<AzureStorageOptions> options)
         {
-            //var connectionString =
-            //    configuration.GetConnectionString("AzureStorage");
-
-            //_client = new BlobServiceClient(connectionString);
             _client = blobServiceClient;
+            _containerName = options.Value.ContainerName;
         }
 
         public async Task UploadAsync(
@@ -25,13 +25,14 @@ namespace DocumentManagement.Infrastructure.Storage
             CancellationToken cancellationToken)
         {
             var container =
-                _client.GetBlobContainerClient(ContainerName);
+                _client.GetBlobContainerClient(_containerName);
 
             await container.CreateIfNotExistsAsync(
                 cancellationToken: cancellationToken);
 
             var blob = container.GetBlobClient(fileName);
-            var options = new BlobUploadOptions
+
+            var uploadOptions = new BlobUploadOptions
             {
               HttpHeaders = new BlobHttpHeaders
               {
@@ -41,7 +42,7 @@ namespace DocumentManagement.Infrastructure.Storage
 
             await blob.UploadAsync(
                 file,
-                options,
+                uploadOptions,
                 cancellationToken);
 
             //return blob.Uri.ToString();
@@ -52,7 +53,7 @@ namespace DocumentManagement.Infrastructure.Storage
             CancellationToken cancellationToken)
         {
             var container =
-                _client.GetBlobContainerClient(ContainerName);
+                _client.GetBlobContainerClient(_containerName);
 
             var blob = container.GetBlobClient(fileName);
 
@@ -68,7 +69,7 @@ namespace DocumentManagement.Infrastructure.Storage
             CancellationToken cancellationToken)
         {
             var container =
-                _client.GetBlobContainerClient(ContainerName);
+                _client.GetBlobContainerClient(_containerName);
 
             var blob = container.GetBlobClient(fileName);
 
