@@ -1,5 +1,6 @@
 using Azure.Storage.Blobs;
 using DocumentManagement.Application.Interfaces;
+using DocumentManagement.Infrastructure.Configuration;
 using DocumentManagement.Infrastructure.Storage;
 using Scalar.AspNetCore;
 
@@ -10,13 +11,41 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-var storageConnectionString =
-    builder.Configuration.GetConnectionString("AzureStorage")
-    ?? throw new InvalidOperationException(
-        "ConnectionStrings:AzureStorage is not configured.");
+// Strongly typed storage configuration
+builder.Services
+    .AddOptions<AzureStorageOptions>()
+    .Bind(builder.Configuration.GetSection(
+        AzureStorageOptions.SectionName))
+    .Configure(options =>
+    {
+        options.ConnectionString =
+            builder.Configuration.GetConnectionString("AzureStorage")
+            ?? options.ConnectionString;
+    })
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(
+            options.ConnectionString),
+        "Azure Storage connection string is required.")
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(
+            options.ContainerName),
+        "Azure Storage container name is required.")
+    .ValidateOnStart();
 
-builder.Services.AddSingleton(new BlobServiceClient(storageConnectionString));
-builder.Services.AddScoped<IFileStorageService, AzureBlobStorageService>();
+// Register BlobServiceClient as Singleton
+builder.Services.AddSingleton(sp =>
+{
+    var options = sp.GetRequiredService<
+        Microsoft.Extensions.Options.IOptions<AzureStorageOptions>>()
+        .Value;
+
+    return new BlobServiceClient(options.ConnectionString);
+});
+
+// Register storage implementation
+builder.Services.AddScoped<
+    IFileStorageService,
+    AzureBlobStorageService>();
 
 var app = builder.Build();
 

@@ -1,7 +1,9 @@
 ﻿using Azure;
 using Azure.Storage.Blobs;
+using DocumentManagement.Infrastructure.Configuration;
 using DocumentManagement.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System.Text;
 
 namespace DocumentManagement.Infrastructure.Tests
@@ -27,8 +29,16 @@ namespace DocumentManagement.Infrastructure.Tests
             var blobServiceClient =
                 new BlobServiceClient(connectionString!);
 
-            var storageService =
-                new AzureBlobStorageService(blobServiceClient);
+            var storageOptions = Options.Create(
+      new AzureStorageOptions
+      {
+          ConnectionString = connectionString!,
+          ContainerName = "documents"
+      });
+
+            var storageService = new AzureBlobStorageService(
+                blobServiceClient,
+                storageOptions);
 
             var blobName = $"test-{Guid.NewGuid():N}.txt";
 
