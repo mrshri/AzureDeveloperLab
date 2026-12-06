@@ -23,13 +23,22 @@ builder.Services
             ?? options.ConnectionString;
     })
     .Validate(
-        options => !string.IsNullOrWhiteSpace(
-            options.ConnectionString),
-        "Azure Storage connection string is required.")
-    .Validate(
-        options => !string.IsNullOrWhiteSpace(
-            options.ContainerName),
-        "Azure Storage container name is required.")
+        options => options.AuthenticationMode switch
+        {
+            StorageAuthenticationMode.ConnectionString =>
+            !string.IsNullOrWhiteSpace(
+                options.ConnectionString),
+            StorageAuthenticationMode.ManagedIdentity =>
+            Uri.TryCreate(
+              options.ServiceUri,
+                    UriKind.Absolute,
+                    out var uri)
+                && uri.Scheme == Uri.UriSchemeHttps,
+
+            _ => false
+        },
+        "Invalid Azure Storage authentication configuration."
+        )
     .ValidateOnStart();
 
 // Register BlobServiceClient as Singleton
