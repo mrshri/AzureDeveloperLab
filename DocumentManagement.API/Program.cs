@@ -1,5 +1,6 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Queues;
+using DocumentManagement.API.BackgroundServices;
 using DocumentManagement.Application.Interfaces;
 using DocumentManagement.Infrastructure.Configuration;
 using DocumentManagement.Infrastructure.Storage;
@@ -87,6 +88,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IQueueStorageService,
     AzureQueueStorageService>();
+
+//register worker
+builder.Services.AddHostedService<DocumentQueueWorker>();
 
 var app = builder.Build();
 
